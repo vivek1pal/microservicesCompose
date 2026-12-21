@@ -1,0 +1,107 @@
+
+name: Enterprise Application Deployment
+
+on:
+  push: 
+    branches: [main]
+  pull_request: 
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch_name:
+        description: 'Git branch to build'
+        required: true
+        default: 'main'
+        type: string
+
+      server_ip:
+        description: 'Server IP to run tests on'
+        required: false
+        type: string
+
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - qa
+          - prod
+
+      run_tests:
+        description: 'Run unit tests?'
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  deployment:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Stage 1: Checkout
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch_name }}
+
+      - name: Display checkout information
+        run: |
+          echo "Checking out branch: ${{ inputs.branch_name }}"
+          echo "Server IP: ${{ inputs.server_ip }}"
+          echo "Environment: ${{ inputs.environment }}"
+
+      # Stage 2: Build
+      - name: Build Application
+        run: |
+          echo "Building application from ${{ inputs.branch_name }}"
+          # Add your build commands here
+          # Example:
+          # mvn clean package
+
+      # Stage 3: Test
+      - name: Run Unit Tests
+        if: ${{ inputs.run_tests }}
+        env:
+          SERVER_IP: ${{ inputs.server_ip }}
+        run: |
+          echo "Running unit tests..."
+          echo "Test server: $SERVER_IP"
+          # Add your test commands here
+          # Example:
+          # mvn test
+
+      # Stage 4: Deploy
+      - name: Deploy Application
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          SERVER_IP: ${{ inputs.server_ip }}
+        run: |
+          echo "Deploying to $TARGET_ENVIRONMENT environment"
+          echo "Target server: $SERVER_IP"
+
+          # Add environment-specific deployment commands
+          # Example:
+          # if [ "$TARGET_ENVIRONMENT" = "dev" ]; then
+          #   ./deploy.sh dev
+          # elif [ "$TARGET_ENVIRONMENT" = "qa" ]; then
+          #   ./deploy.sh qa
+          # elif [ "$TARGET_ENVIRONMENT" = "prod" ]; then
+          #   ./deploy.sh prod
+          # fi
+
+      # Post: Always
+      - name: Pipeline Completed
+        if: always()
+        run: echo "Pipeline execution completed."
+
+      # Post: Success
+      - name: Build Succeeded
+        if: success()
+        run: echo "Build succeeded!"
+
+      # Post: Failure
+      - name: Build Failed
+        if: failure()
+        run: echo "Build failed!"
